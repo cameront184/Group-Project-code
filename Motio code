@@ -1,0 +1,48 @@
+armed = False
+last_alarm_time = -999999
+last_motion = 0
+
+MICROBIT_ID = "M1"
+GROUP = 1
+MAR = 1500                       # MAR (Motion Activation Radius)
+COOLDOWN_MS = 3000
+
+radio.set_group(GROUP)
+radio.set_transmit_power(7)
+
+def on_button_pressed_a():
+    global armed, last_motion
+    armed = not armed
+    last_motion = 0
+
+input.on_button_pressed(Button.A, on_button_pressed_a)
+
+def on_forever():
+    global last_alarm_time, last_motion
+
+    if not armed:
+        basic.show_string("LOCKED")
+
+    else:
+        basic.show_string("ARMED")
+
+        x = input.acceleration(Dimension.X)
+        y = input.acceleration(Dimension.Y)
+        z = input.acceleration(Dimension.Z)
+
+        motion = abs(x) + abs(y) + abs(z)
+        
+        last_motion = motion
+
+        now = input.running_time()
+
+        if motion > MAR and (now - last_alarm_time) > COOLDOWN_MS:
+            last_alarm_time = now
+
+            msg = MICROBIT_ID + ",ALARM," + str(motion) + "," + str(now)
+            radio.send_string(msg)
+
+            basic.show_string("ALARM")
+            music.play_melody("C5 C5 C5 C5 ", 300)
+
+basic.forever(on_forever)
